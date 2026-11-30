@@ -87,14 +87,18 @@ class GuruDashboardController extends Controller
 
         $request->validate([
             'photo'            => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-            'no_hp'            => 'nullable|string|max:20',
+            'kode_negara'      => 'nullable|string|max:10',
+            'no_hp_lokal'      => 'nullable|string|max:20',
+            'no_hp'            => 'nullable|string|max:25',
             'current_password' => 'nullable|required_with:new_password',
             'new_password'     => 'nullable|min:6|confirmed',
         ], [
             'photo.image'                    => 'File foto harus berupa gambar.',
             'photo.mimes'                    => 'Format foto harus: JPG, JPEG, PNG.',
             'photo.max'                      => 'Ukuran foto maksimal 2MB.',
-            'no_hp.max'                      => 'Nomor WhatsApp maksimal 20 karakter.',
+            'kode_negara.max'                => 'Kode negara maksimal 10 karakter.',
+            'no_hp_lokal.max'                => 'Nomor WhatsApp maksimal 20 karakter.',
+            'no_hp.max'                      => 'Nomor WhatsApp maksimal 25 karakter.',
             'current_password.required_with' => 'Password saat ini harus diisi jika ingin mengganti password baru.',
             'new_password.min'               => 'Password baru minimal 6 karakter.',
             'new_password.confirmed'         => 'Konfirmasi password baru tidak cocok.',
@@ -127,13 +131,31 @@ class GuruDashboardController extends Controller
             $updateData['foto'] = 'uploads/profiles/' . $filename;
         }
 
-        if ($request->filled('no_hp')) {
-            $updateData['no_hp'] = $request->no_hp;
+        $rawPhoneInput = $request->input('no_hp');
+        $localPhoneInput = $request->input('no_hp_lokal');
+        $countryCodeInput = $request->input('kode_negara', '+62');
+
+        if ($request->has('no_hp_lokal') && $localPhoneInput !== null && trim((string) $localPhoneInput) !== '') {
+            $codeDigits = preg_replace('/[^0-9]/', '', (string) $countryCodeInput) ?: '62';
+            $localDigits = preg_replace('/[^0-9]/', '', (string) $localPhoneInput);
+
+            if (str_starts_with($localDigits, $codeDigits) && strlen($localDigits) > strlen($codeDigits)) {
+                $localDigits = substr($localDigits, strlen($codeDigits));
+            }
+
+            $localDigits = ltrim($localDigits, '0');
+            $updateData['no_hp'] = $localDigits !== '' ? ($codeDigits . $localDigits) : null;
+        } elseif ($request->filled('no_hp')) {
+            $digits = preg_replace('/[^0-9]/', '', (string) $rawPhoneInput);
+            if (str_starts_with($digits, '0')) {
+                $digits = '62' . ltrim($digits, '0');
+            }
+            $updateData['no_hp'] = $digits !== '' ? $digits : null;
         }
 
         if ($request->filled('new_password')) {
             $currentPasswordDb = $guru->password ?? ($user->password ?? '');
-            
+
             if (!Hash::check($request->current_password, $currentPasswordDb)) {
                 return back()->withErrors(['current_password' => 'Password saat ini salah!']);
             }
@@ -168,15 +190,15 @@ class GuruDashboardController extends Controller
             }
         }
 
-        // LOGIKA PENGINGAT MUNDUR TERINTEGRASI HARI LIBUR & DATABASE SYNC
+        // LOGIKA PENGINGAT MUNDUR TERINTEGRASI HARI LIBUR & DATABASE SYNC (MULAI 1 SEPTEMBER 2026)
         if (session('user_role') === 'guru') {
             Carbon::setLocale('id');
             $now = Carbon::now('Asia/Jakarta');
             $today = $now->toDateString();
 
-            $startDateLimit = '2026-08-10';
+            $startDateLimit = '2026-09-01';
 
-            //  1. BERSIHKAN OTOMATIS NOTIFIKASI LAMA YANG JATUH PADA HARI LIBUR NASIONAL
+            // 1. BERSIHKAN OTOMATIS NOTIFIKASI LAMA YANG JATUH PADA HARI LIBUR NASIONAL
             $daftarHariLibur = DB::table('hari_libur')->pluck('tanggal')->toArray();
             if (!empty($daftarHariLibur)) {
                 DB::table('notifications')
@@ -185,12 +207,12 @@ class GuruDashboardController extends Controller
                     ->delete();
             }
 
-            //  2. BERSIHKAN OTOMATIS NOTIFIKASI LAMA YANG JATUH PADA AKHIR PEKAN (Sabtu / Minggu)
+            // 2. BERSIHKAN OTOMATIS NOTIFIKASI LAMA YANG JATUH PADA AKHIR PEKAN (Sabtu / Minggu)
             DB::table('notifications')
                 ->where('user_id', $guruId)
-                ->where(function($query) {
+                ->where(function ($query) {
                     $query->whereRaw('DAYOFWEEK(created_at) = 1') // Minggu
-                          ->orWhereRaw('DAYOFWEEK(created_at) = 7'); // Sabtu
+                        ->orWhereRaw('DAYOFWEEK(created_at) = 7'); // Sabtu
                 })
                 ->delete();
 
@@ -206,10 +228,10 @@ class GuruDashboardController extends Controller
             $limitDate = Carbon::parse($startDateLimit, 'Asia/Jakarta');
 
             $loopCount = 0;
-            while ($currentDate->greaterThanOrEqualTo($limitDate) && $loopCount < 90) {
+            while ($currentDate->greaterThanOrEqualTo($limitDate) && $loopCount < 120) {
                 $tanggalStr = $currentDate->toDateString();
                 $namaHariIndo = $currentDate->translatedFormat('l');
-                
+
                 // Cek Akhir Pekan (Sabtu = 6, Minggu = 0)
                 $dayOfWeek = $currentDate->dayOfWeek;
                 $isWeekend = in_array($dayOfWeek, [0, 6]);
@@ -268,11 +290,11 @@ class GuruDashboardController extends Controller
             }
         }
 
-        // Ambil notifikasi yang belum dibaca (is_read = 0) untuk ditampilkan di lonceng
+        // Ambil notifikasi yang belum dibaca (is_read = 0) mulai 1 September 2026
         $notifications = DB::table('notifications')
             ->where('user_id', $guruId)
             ->where('is_read', 0)
-            ->whereDate('created_at', '>=', '2026-08-10')
+            ->whereDate('created_at', '>=', '2026-09-01')
             ->orderBy('created_at', 'asc')
             ->get();
 

@@ -27,6 +27,7 @@
                     $unreadNotifications = DB::table('notifications')
                         ->where('user_id', $userId)
                         ->where('is_read', 0)
+                        ->whereDate('created_at', '>=', '2026-09-01')
                         ->orderBy('created_at', 'desc')
                         ->get();
                 }
@@ -170,7 +171,7 @@
                         <span class="material-symbols-outlined text-slate-400 text-sm hidden sm:inline">expand_more</span>
                     </button>
 
-                    <!-- Dropdown Menu Khusus Guru -->
+                    <!-- Dropdown Menu Khusus Guru / Admin -->
                     <div id="profileDropdownMenu"
                         class="hidden absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-2xl border border-slate-100 z-50 overflow-hidden animate-fade-in py-1">
                         <div class="px-4 py-2.5 border-b border-slate-100 sm:hidden bg-slate-50/50">
@@ -201,7 +202,7 @@
                         <div class="text-right hidden sm:block">
                             <p class="font-label-caps text-label-caps text-primary leading-none mb-1 font-bold">
                                 {{ session('user_name', 'Pengguna') }}</p>
-                            <p class="text-[10px] text-on-surface-variant/70 leading-none font-medium capitalize">{{ session('user_role') === 'admin' ? 'Admin' : 'Guru' }}</p>
+                            <p class="text-[10px] text-on-surface-variant/70 leading-none font-medium">
                                 @if(session('user_role') == 'parent')
                                     Wali Murid
                                 @elseif(session('user_role') == 'admin')
