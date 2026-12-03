@@ -19,7 +19,7 @@ class HumasMonitoringController extends Controller
         $complianceRate = $this->calculateComplianceRate();
         $onTimeCount = $this->getOnTimeCount();
         $lateCount = $this->getLateCount();
-        $complianceIncrease = '2.4';
+        $complianceIncrease = 'Data Real-Time';
 
         Carbon::setLocale('id');
         $today = Carbon::today()->toDateString();
@@ -194,11 +194,17 @@ class HumasMonitoringController extends Controller
         $totalTeachers = DB::table('guru')->count();
         if ($totalTeachers == 0) return 0;
 
-        $todayJurnals = DB::table('jurnals')
-            ->whereDate('tanggal', today())
+        // Hitung jurnal yang masuk 7 hari terakhir
+        $jurnals = DB::table('jurnals')
+            ->whereDate('tanggal', '>=', now()->subWeek())
             ->count();
 
-        return round(($todayJurnals / $totalTeachers) * 100, 1);
+        // Target: 15 guru x 5 hari kerja = 75 jurnal per minggu
+        $targetMingguan = $totalTeachers * 5; 
+
+        // Hitung persentase (maksimal 100%)
+        $rate = ($jurnals / $targetMingguan) * 100;
+        return round(min(100, $rate), 1);
     }
 
     private function getOnTimeCount()

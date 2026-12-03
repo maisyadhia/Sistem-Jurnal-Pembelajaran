@@ -103,7 +103,7 @@
                     <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Akumulasi pengisian jurnal harian seluruh departemen.</p>
                 </div>
                 <div class="flex gap-2">
-                    <span class="bg-secondary-container text-on-secondary-container px-3 py-1 rounded-full font-label-caps text-[10px]">+{{ $complianceIncrease ?? '2.4' }}% vs Kemarin</span>
+                    <span class="bg-secondary-container text-on-secondary-container px-3 py-1 rounded-full font-label-caps text-[10px]">Data Real Time</span>
                 </div>
             </div>
             <div class="flex items-end gap-8 mt-4">
