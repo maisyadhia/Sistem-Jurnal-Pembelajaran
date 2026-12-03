@@ -77,19 +77,71 @@ class HariLiburController extends Controller
 
     public function storeManual(Request $request)
     {
+        // Validasi dasar
         $request->validate([
-            'tanggal' => 'required|date|unique:hari_libur,tanggal',
+            'tipe_libur' => 'required|in:harian,rentang',
             'keterangan' => 'required|string|max:255',
         ]);
 
-        DB::table('hari_libur')->insert([
-            'tanggal' => $request->tanggal,
-            'keterangan' => $request->keterangan,
-            'is_nasional' => false,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $keterangan = $request->keterangan;
+        $inserted = 0;
 
-        return back()->with('success', 'Hari libur sekolah berhasil ditambahkan!');
+        if ($request->tipe_libur === 'harian') {
+            // Validasi tanggal tunggal
+            $request->validate(['tanggal' => 'required|date']);
+            
+            $tanggal = $request->tanggal;
+            
+            // Cek duplikat
+            $exists = DB::table('hari_libur')->where('tanggal', $tanggal)->exists();
+            if (!$exists) {
+                DB::table('hari_libur')->insert([
+                    'tanggal' => $tanggal,
+                    'keterangan' => $keterangan,
+                    'is_nasional' => false,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $inserted++;
+            }
+
+        } else {
+            // Validasi rentang tanggal
+            $request->validate([
+                'tanggal_mulai' => 'required|date',
+                'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
+            ]);
+
+            // Loop dari tanggal mulai sampai selesai
+            $startDate = \Carbon\Carbon::parse($request->tanggal_mulai);
+            $endDate = \Carbon\Carbon::parse($request->tanggal_selesai);
+
+            while ($startDate->lte($endDate)) {
+                $tanggalLoop = $startDate->format('Y-m-d');
+
+                // Cek duplikat
+                $exists = DB::table('hari_libur')->where('tanggal', $tanggalLoop)->exists();
+                
+                if (!$exists) {
+                    DB::table('hari_libur')->insert([
+                        'tanggal' => $tanggalLoop,
+                        'keterangan' => $keterangan,
+                        'is_nasional' => false,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    $inserted++;
+                }
+
+                // Tambah 1 hari
+                $startDate->addDay();
+            }
+        }
+
+        if ($inserted > 0) {
+            return back()->with('success', "✅ {$inserted} hari libur berhasil ditambahkan!");
+        } else {
+            return back()->with('error', "⚠️ Gagal menambahkan. Tanggal tersebut sudah ada di sistem.");
+        }
     }
 }

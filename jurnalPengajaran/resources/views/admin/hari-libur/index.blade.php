@@ -59,22 +59,53 @@
         <span class="material-symbols-outlined text-sm">add</span> TAMBAH LIBUR SEKOLAH
     </button>
 
-    <!-- MODAL -->
+    <!-- MODAL TAMBAH LIBUR -->
     <div id="modalLibur" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
             <h3 class="text-lg font-bold text-slate-800 mb-4">Tambah Libur Sekolah</h3>
             <form method="POST" action="{{ route('hari-libur.store-manual') }}">
                 @csrf
+                
                 <div class="space-y-4">
+                    <!-- 🔥 PILIHAN TIPE: HARIAN ATAU RENTANG -->
                     <div>
-                        <label class="block text-sm font-medium text-slate-700 mb-1">Tanggal</label>
-                        <input type="date" name="tanggal" required class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Tipe Libur</label>
+                        <div class="flex gap-4">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="tipe_libur" value="harian" checked onchange="toggleTipeLibur('harian')" class="text-blue-600 focus:ring-blue-500">
+                                <span class="text-sm">Satu Hari</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="tipe_libur" value="rentang" onchange="toggleTipeLibur('rentang')" class="text-blue-600 focus:ring-blue-500">
+                                <span class="text-sm">Rentang Tanggal</span>
+                            </label>
+                        </div>
                     </div>
+
+                    <!-- INPUT TANGGAL TUNGGAL (Default) -->
+                    <div id="form-tanggal-tunggal">
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Tanggal</label>
+                        <input type="date" name="tanggal" id="input-tanggal" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
+                    </div>
+
+                    <!-- INPUT RENTANG TANGGAL (Hidden default) -->
+                    <div id="form-rentang-tanggal" class="hidden space-y-3">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Dari Tanggal</label>
+                            <input type="date" name="tanggal_mulai" id="input-tanggal-mulai" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Sampai Tanggal</label>
+                            <input type="date" name="tanggal_selesai" id="input-tanggal-selesai" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
+                        </div>
+                    </div>
+
                     <div>
                         <label class="block text-sm font-medium text-slate-700 mb-1">Keterangan Libur</label>
-                        <input type="text" name="keterangan" required placeholder="Contoh: Libur Study Tour" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
+                        <input type="text" name="keterangan" required placeholder="Contoh: Libur Study Tour / Libur Semester" class="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm">
                     </div>
                 </div>
+                
                 <div class="flex justify-end gap-2 mt-6">
                     <button type="button" onclick="closeLiburModal()" class="px-4 py-2 border rounded-lg text-sm">Batal</button>
                     <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm">Simpan</button>
@@ -149,4 +180,36 @@
         </div>
     </div>
 </div>
+
+<script>
+    function openLiburModal() { document.getElementById('modalLibur').classList.remove('hidden'); }
+    function closeLiburModal() { document.getElementById('modalLibur').classList.add('hidden'); }
+
+    // 🔥 LOGIKA GANTI TAMPILAN FORM
+    function toggleTipeLibur(tipe) {
+        const formSingle = document.getElementById('form-tanggal-tunggal');
+        const formRentang = document.getElementById('form-rentang-tanggal');
+        const inputSingle = document.getElementById('input-tanggal');
+        const inputMulai = document.getElementById('input-tanggal-mulai');
+        const inputSelesai = document.getElementById('input-tanggal-selesai');
+
+        if (tipe === 'harian') {
+            formSingle.classList.remove('hidden');
+            formRentang.classList.add('hidden');
+            
+            // Atur required
+            inputSingle.required = true;
+            inputMulai.required = false;
+            inputSelesai.required = false;
+        } else {
+            formSingle.classList.add('hidden');
+            formRentang.classList.remove('hidden');
+            
+            // Atur required
+            inputSingle.required = false;
+            inputMulai.required = true;
+            inputSelesai.required = true;
+        }
+    }
+</script>
 @endsection
