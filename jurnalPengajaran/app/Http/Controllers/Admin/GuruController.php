@@ -155,4 +155,28 @@ class GuruController extends Controller
         
         return back()->with('success', "Guru {$guru->nama_guru} berhasil {$status}.");
     }
+    public function downloadTemplate()
+    {
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template_import_guru.csv"',
+        ];
+
+        $callback = function() {
+            $handle = fopen('php://output', 'w');
+            // Tambahkan BOM untuk Excel agar karakter terbaca
+            fputs($handle, "\xEF\xBB\xBF");
+            
+            // 🔥 HEADER KOLOM (WAJIB SAMA DENGAN YANG DIBACA DI IMPORT)
+            fputcsv($handle, ['kode_guru', 'nik', 'nama_guru', 'password', 'role']);
+            
+            // Contoh baris data (bisa dihapus jika tidak mau ada contoh)
+            fputcsv($handle, ['BF', '199107312025051016', 'Ady Irawan, S.Pd', 'rahasia123', 'guru']);
+            fputcsv($handle, ['M', '199107312025051005', 'Anik Sulistyowati, S.Pd', '', 'guru']); // Contoh password kosong
+            
+            fclose($handle);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
 }

@@ -28,6 +28,12 @@
             <input type="file" name="file" accept=".csv, .xlsx, .xls" class="hidden" onchange="this.form.submit()">
         </label>
     </form>
+
+    <!-- Tombol Download Template -->
+    <a href="{{ route('data-master.guru.download-template') }}" 
+    class="bg-slate-600 text-white px-4 py-2 rounded-lg font-label-caps text-[11px] flex items-center gap-2 hover:bg-slate-700 transition-colors">
+        <span class="material-symbols-outlined text-sm">download</span> DOWNLOAD TEMPLATE
+    </a>
 </div>
 
 <div class="bg-surface-container-lowest border border-outline-variant rounded-xl">

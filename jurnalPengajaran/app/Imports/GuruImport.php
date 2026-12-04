@@ -18,12 +18,11 @@ class GuruImport extends DefaultValueBinder implements
     WithHeadingRow, 
     WithValidation,
     WithCustomValueBinder
-{
+    {
     public function model(array $row)
     {
         // Bersihkan NIK dari spasi atau karakter aneh
         $nik = trim((string) $row['nik']);
-        // Jika NIK dalam format scientific, konversi
         if (strpos($nik, 'E+') !== false) {
             $nik = number_format((float) $nik, 0, '.', '');
         }
@@ -38,12 +37,19 @@ class GuruImport extends DefaultValueBinder implements
             return null; // Skip jika sudah ada
         }
 
-        // 🔥 KEMBALIKAN MODEL Guru, BUKAN ARRAY
+        // 🔥 PERBAIKAN LOGIKA PASSWORD
+        // Ambil password dari Excel, jika kosong/tidak ada, pakai 'guru123'
+        $passwordInput = $row['password'] ?? $row['pass'] ?? null; // Antisipasi header 'pass'
+        
+        if (empty($passwordInput)) {
+            $passwordInput = 'guru123'; // Default password
+        }
+
         return new Guru([
             'kode_guru' => $row['kode_guru'],
             'nik' => $nik,
             'nama_guru' => $row['nama_guru'],
-            'password' => Hash::make($row['password'] ?? 'guru123'),
+            'password' => Hash::make($passwordInput), // Hash password default/input
             'role' => $row['role'] ?? 'guru',
         ]);
     }

@@ -91,7 +91,8 @@ Route::middleware(['auth.session', 'role:admin'])->prefix('admin')->group(functi
         Route::get('/{id}/edit', [GuruController::class, 'edit'])->name('data-master.guru.edit');
         Route::put('/{id}', [GuruController::class, 'update'])->name('data-master.guru.update');
         Route::delete('/{id}', [GuruController::class, 'destroy'])->name('data-master.guru.destroy');
-        Route::patch('/admin/data-master/guru/{id}/toggle-aktif', [GuruController::class, 'toggleAktif'])->name('data-master.guru.toggle-aktif');    
+        Route::patch('/{id}/toggle-aktif', [GuruController::class, 'toggleAktif'])->name('data-master.guru.toggle-aktif');  
+        Route::get('/download-template', [GuruController::class, 'downloadTemplate'])->name('data-master.guru.download-template');  
     });
     
     // ====== SISWA CRUD ======
