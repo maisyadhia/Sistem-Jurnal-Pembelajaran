@@ -173,9 +173,9 @@ class HumasMonitoringController extends Controller
         $unreportedClasses = $unreportedTeachers->merge($unreportedFromDb);
 
         $jurnalPerluReview = DB::table('jurnals')
-            ->where('status_review', 'pending')
-            ->count()
-        ;
+        ->where('status_review', 'pending')
+        ->whereDate('tanggal', '>=', now()->subWeek()) 
+        ->count();
 
         return view('humas.monitoring', compact(
             'complianceRate',
@@ -429,6 +429,8 @@ class HumasMonitoringController extends Controller
                 $queryJurnalGuru->whereDate('tanggal', '>=', now()->subMonth());
             } elseif ($currentFilter === 'terlambat') {
                 $queryJurnalGuru->whereRaw('DATE(created_at) > tanggal');
+            }else {
+                $queryJurnalGuru->whereDate('tanggal', '>=', now()->startOfMonth());
             }
 
             // 🔥 HITUNG TOTAL JURNAL (Jumlah baris)
