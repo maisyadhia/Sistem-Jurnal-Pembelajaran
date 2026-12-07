@@ -37,9 +37,7 @@ class GuruImport extends DefaultValueBinder implements
             return null; // Skip jika sudah ada
         }
 
-        // 🔥 PERBAIKAN LOGIKA PASSWORD
-        // Ambil password dari Excel, jika kosong/tidak ada, pakai 'guru123'
-        $passwordInput = $row['password'] ?? $row['pass'] ?? null; // Antisipasi header 'pass'
+        $passwordInput = $row['password'] ?? $row['pass'] ?? null;
         
         if (empty($passwordInput)) {
             $passwordInput = 'guru123'; // Default password
@@ -49,6 +47,7 @@ class GuruImport extends DefaultValueBinder implements
             'kode_guru' => $row['kode_guru'],
             'nik' => $nik,
             'nama_guru' => $row['nama_guru'],
+            'no_hp' => $row['no_hp'] ?? null, 
             'password' => Hash::make($passwordInput), // Hash password default/input
             'role' => $row['role'] ?? 'guru',
         ]);
