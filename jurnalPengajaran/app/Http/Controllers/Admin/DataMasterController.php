@@ -74,6 +74,7 @@ class DataMasterController extends Controller
                 $kodeGuru = $row[0] ?? '';
                 $nikRaw   = $row[1] ?? null;
                 $namaGuru = $row[2] ?? '';
+                $noHp     = $row[3] ?? null;
                 $passRaw  = $row[3] ?? null;
                 $role     = $row[4] ?? 'guru';
 
@@ -101,6 +102,7 @@ class DataMasterController extends Controller
                 if (in_array('nama_guru', $kolomTabel)) $dataPayload['nama_guru'] = $namaGuru;
                 if (in_array('nik', $kolomTabel)) $dataPayload['nik'] = $cleanNik;
                 if (in_array('nip', $kolomTabel) && !isset($dataPayload['nik'])) $dataPayload['nip'] = $cleanNik;
+                if (in_array('no_hp', $kolomTabel)) $dataPayload['no_hp'] = $noHp;
                 if (in_array('role', $kolomTabel)) $dataPayload['role'] = strtolower($role) ?: 'guru';
                 if (in_array('updated_at', $kolomTabel)) $dataPayload['updated_at'] = now();
 
@@ -609,53 +611,20 @@ class DataMasterController extends Controller
     {
         date_default_timezone_set('Asia/Jakarta');
 
-        try {
-            $dataGuru = DB::table('guru')->orderBy('nama_guru', 'asc')->get();
-
-            if ($dataGuru->isEmpty()) {
-                return back()->with('warning', 'Data guru kosong, tidak ada yang diunduh.');
-            }
-
-            if (method_exists($this, 'logActivity')) {
-                $this->logActivity('export', 'guru', 'Export data guru ke Excel (CSV)');
-            }
-
-            $fileName = 'Data_Guru_MIN2_Malang_' . date('Y-m-d_H-i') . '.csv';
-
-            $headers = [
-                "Content-type"        => "text/csv; charset=UTF-8",
-                "Content-Disposition" => "attachment; filename=$fileName",
-                "Pragma"              => "no-cache",
-                "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-                "Expires"             => "0"
-            ];
-
-            $callback = function () use ($dataGuru) {
-                $file = fopen('php://output', 'w');
-                fputs($file, "\xEF\xBB\xBF");
-
-                fputcsv($file, ['kode_guru', 'nik', 'nama_guru', 'password', 'role']);
-
-                foreach ($dataGuru as $g) {
-                    $nikNip = !empty($g->nik) ? "'" . $g->nik : (!empty($g->nip) ? "'" . $g->nip : '');
-
-                    fputcsv($file, [
-                        $g->kode_guru ?? '',
-                        $nikNip,
-                        $g->nama_guru ?? '',
-                        '',
-                        $g->role ?? 'guru'
-                    ]);
-                }
-
-                fclose($file);
-            };
-
-            return response()->stream($callback, 200, $headers);
-
-        } catch (\Exception $e) {
-            return back()->with('error', 'Gagal mengunduh data guru: ' . $e->getMessage());
+        // Cek apakah ada data
+        $cekData = DB::table('guru')->count();
+        if ($cekData === 0) {
+            return back()->with('warning', 'Data guru kosong, tidak ada yang diunduh.');
         }
+
+        if (method_exists($this, 'logActivity')) {
+            $this->logActivity('export', 'guru', 'Export data guru ke Excel (.xlsx)');
+        }
+
+        $fileName = 'Data_Guru_MIN2_Malang_' . date('Y-m-d_H-i') . '.xlsx';
+
+        // 🔥 PANGGIL CLASS EXPORT YANG SUDAH TEMAN ANDA BUAT
+        return \Maatwebsite\Excel\Facades\Excel::download(new \App\Exports\GuruExport, $fileName);
     }
 
     // ====== EXPORT SISWA ======

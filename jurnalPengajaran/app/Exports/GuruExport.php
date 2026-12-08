@@ -14,35 +14,36 @@ class GuruExport implements FromCollection, WithHeadings, WithMapping, ShouldAut
 {
     public function collection()
     {
-        return DB::table('guru')->select('kode_guru', 'nik', 'nama_guru', 'role')->get();
+        // 🔥 TAMBAHKAN no_hp
+        return DB::table('guru')->select('kode_guru', 'nik', 'nama_guru', 'no_hp', 'role')->get();
     }
 
     public function headings(): array
     {
-        return ['kode_guru', 'nik', 'nama_guru', 'role'];
+        // 🔥 TAMBAHKAN no_hp DAN password
+        return ['kode_guru', 'nik', 'nama_guru', 'no_hp', 'password', 'role'];
     }
 
     public function map($row): array
     {
         return [
             $row->kode_guru,
-            ' ' . $row->nik, // Tambahkan spasi di depan agar dianggap teks
+            "'" . $row->nik, // Tanda petik agar dibaca sebagai teks
             $row->nama_guru,
+            $row->no_hp ?? '',
+            '', // Password dikosongkan agar Admin mengisinya manual
             $row->role,
         ];
     }
 
     public function styles(Worksheet $sheet)
     {
-        // Set kolom NIK (B) sebagai teks
+        // Set kolom B (NIK) dan D (No HP) sebagai teks
         $sheet->getStyle('B')->getNumberFormat()->setFormatCode('@');
-        
-        // Set semua sel agar tidak berubah format
-        $sheet->getStyle('A:D')->getNumberFormat()->setFormatCode('@');
+        $sheet->getStyle('D')->getNumberFormat()->setFormatCode('@');
         
         return [
-            // Bold header
-            1 => ['font' => ['bold' => true]],
+            1 => ['font' => ['bold' => true]], // Bold header
         ];
     }
 }
