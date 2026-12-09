@@ -75,8 +75,8 @@ class DataMasterController extends Controller
                 $nikRaw   = $row[1] ?? null;
                 $namaGuru = $row[2] ?? '';
                 $noHp     = $row[3] ?? null;
-                $passRaw  = $row[3] ?? null;
-                $role     = $row[4] ?? 'guru';
+                $passRaw  = $row[4] ?? null;
+                $role     = $row[5] ?? 'guru';
 
                 $firstColLower = strtolower(trim((string)$kodeGuru));
                 if (in_array($firstColLower, ['kode_guru', 'kode', 'no', 'nomor', 'nik', 'nama_guru', 'nama'])) {
