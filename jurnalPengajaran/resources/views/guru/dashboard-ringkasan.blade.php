@@ -63,7 +63,8 @@
 
         <!-- Stats Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-            <div class="stat-card bg-white p-3.5 md:p-4 rounded-2xl shadow-sm border border-slate-200/80">
+            <button type="button" onclick="openStatPopup('kelas')"
+                class="stat-card w-full text-left bg-white p-3.5 md:p-4 rounded-2xl shadow-sm border border-slate-200/80 cursor-pointer">
                 <div class="flex items-center gap-3">
                     <div
                         class="w-10 h-10 md:w-11 md:h-11 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
@@ -74,9 +75,10 @@
                         <p class="text-lg md:text-xl font-bold text-slate-800">{{ $totalKelas ?? 0 }}</p>
                     </div>
                 </div>
-            </div>
+            </button>
 
-            <div class="stat-card bg-white p-3.5 md:p-4 rounded-2xl shadow-sm border border-slate-200/80">
+            <button type="button" onclick="openStatPopup('mapel')"
+                class="stat-card w-full text-left bg-white p-3.5 md:p-4 rounded-2xl shadow-sm border border-slate-200/80 cursor-pointer">
                 <div class="flex items-center gap-3">
                     <div
                         class="w-10 h-10 md:w-11 md:h-11 bg-green-50 text-green-600 rounded-xl flex items-center justify-center shrink-0">
@@ -87,9 +89,10 @@
                         <p class="text-lg md:text-xl font-bold text-slate-800">{{ $totalMapel ?? 0 }}</p>
                     </div>
                 </div>
-            </div>
+            </button>
 
-            <div class="stat-card bg-white p-3.5 md:p-4 rounded-2xl shadow-sm border border-slate-200/80">
+            <button type="button" onclick="openStatPopup('jurnal_hari_ini')"
+                class="stat-card w-full text-left bg-white p-3.5 md:p-4 rounded-2xl shadow-sm border border-slate-200/80 cursor-pointer">
                 <div class="flex items-center gap-3">
                     <div
                         class="w-10 h-10 md:w-11 md:h-11 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center shrink-0">
@@ -100,7 +103,7 @@
                         <p class="text-lg md:text-xl font-bold text-slate-800">{{ $jurnalHariIni ?? 0 }}</p>
                     </div>
                 </div>
-            </div>
+            </button>
         </div>
 
         <!-- Quick Action Card -->
@@ -248,7 +251,6 @@
                                 <td class="py-2.5 px-3 text-teal-700 font-medium whitespace-nowrap">
                                     {{ $jurnal->nama_mapel }}
                                 </td>
-
 
                                 <td class="py-2.5 px-3 whitespace-nowrap text-[11px] text-slate-700 font-semibold">
                                     @if(!empty($jurnal->waktu_sesi_list) && count($jurnal->waktu_sesi_list) > 0)
@@ -428,6 +430,36 @@
         @endif
     </div>
 
+    <!-- MODAL POP-UP RINCIAN KELAS / MAPEL / JURNAL HARI INI -->
+    <div id="modalStatDetail"
+        class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4"
+        onclick="if(event.target === this) closeStatPopup()">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 md:p-6 shadow-2xl border border-slate-100 flex flex-col gap-4 animate-fade-in">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <span id="statModalIcon" class="material-symbols-outlined text-teal-600">list_alt</span>
+                    <h4 class="font-bold text-slate-800 text-sm md:text-base" id="statModalTitle">Rincian Data</h4>
+                </div>
+                <button type="button" onclick="closeStatPopup()" class="text-slate-400 hover:text-slate-600 text-xl font-bold p-1">
+                    &times;
+                </button>
+            </div>
+
+            <div id="statModalBody" class="space-y-2 max-h-[60vh] overflow-y-auto pr-1 text-xs"></div>
+
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <a id="statModalActionLink" href="{{ route('guru.dashboard', ['filter' => 'hari_ini']) }}"
+                    class="hidden px-3 py-2 bg-purple-50 text-purple-700 font-semibold rounded-lg text-xs hover:bg-purple-100 transition-colors">
+                    Filter Tabel Hari Ini
+                </a>
+                <button type="button" onclick="closeStatPopup()"
+                    class="ml-auto px-4 py-2 bg-slate-100 text-slate-700 font-semibold rounded-lg text-xs hover:bg-slate-200 transition-colors">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL POP-UP DETAIL ABSENSI & CATATAN SISWA -->
     <div id="modalDetailJurnal"
         class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -470,6 +502,85 @@
 
 @push('scripts')
     <script>
+        const statPopupData = {
+            kelas: @json($daftarKelasStat->pluck('nama_kelas')->values()),
+            mapel: @json($daftarMapelStat->pluck('nama_mapel')->values()),
+            jurnalHariIni: @json($listJurnalHariIni)
+        };
+
+        function openStatPopup(type) {
+            const modal = document.getElementById('modalStatDetail');
+            const titleEl = document.getElementById('statModalTitle');
+            const iconEl = document.getElementById('statModalIcon');
+            const bodyEl = document.getElementById('statModalBody');
+            const actionLink = document.getElementById('statModalActionLink');
+
+            bodyEl.innerHTML = '';
+            actionLink.classList.add('hidden');
+
+            if (type === 'kelas') {
+                titleEl.textContent = 'Daftar Kelas (' + statPopupData.kelas.length + ')';
+                iconEl.textContent = 'class';
+                iconEl.className = 'material-symbols-outlined text-blue-600';
+
+                if (!statPopupData.kelas.length) {
+                    bodyEl.innerHTML = '<p class="text-slate-400 italic text-center py-4">Belum ada data kelas.</p>';
+                } else {
+                    statPopupData.kelas.forEach((namaKelas, idx) => {
+                        bodyEl.innerHTML += `
+                            <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+                                <span class="font-semibold text-slate-800">${idx + 1}. ${namaKelas}</span>
+                            </div>
+                        `;
+                    });
+                }
+            } else if (type === 'mapel') {
+                titleEl.textContent = 'Daftar Mata Pelajaran (' + statPopupData.mapel.length + ')';
+                iconEl.textContent = 'menu_book';
+                iconEl.className = 'material-symbols-outlined text-green-600';
+
+                if (!statPopupData.mapel.length) {
+                    bodyEl.innerHTML = '<p class="text-slate-400 italic text-center py-4">Belum ada data mata pelajaran.</p>';
+                } else {
+                    statPopupData.mapel.forEach((namaMapel, idx) => {
+                        bodyEl.innerHTML += `
+                            <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+                                <span class="font-semibold text-slate-800">${idx + 1}. ${namaMapel}</span>
+                            </div>
+                        `;
+                    });
+                }
+            } else if (type === 'jurnal_hari_ini') {
+                titleEl.textContent = 'Jurnal Hari Ini (' + statPopupData.jurnalHariIni.length + ')';
+                iconEl.textContent = 'today';
+                iconEl.className = 'material-symbols-outlined text-purple-600';
+                actionLink.classList.remove('hidden');
+
+                if (!statPopupData.jurnalHariIni.length) {
+                    bodyEl.innerHTML = '<p class="text-slate-400 italic text-center py-4">Tidak ada jadwal jurnal untuk hari ini.</p>';
+                } else {
+                    statPopupData.jurnalHariIni.forEach((item, idx) => {
+                        bodyEl.innerHTML += `
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 flex flex-col gap-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-bold text-slate-800">${idx + 1}. ${item.mapel}</span>
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700">${item.jam_ke}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-600">Kelas: <span class="font-semibold text-slate-800">${item.kelas}</span></p>
+                                ${item.waktu ? `<p class="text-[10px] text-slate-400">Waktu: ${item.waktu}</p>` : ''}
+                            </div>
+                        `;
+                    });
+                }
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeStatPopup() {
+            document.getElementById('modalStatDetail').classList.add('hidden');
+        }
+
         function openDetailModalSafe(btn) {
             const absenList = JSON.parse(btn.getAttribute('data-absen') || '[]');
             const noteList = JSON.parse(btn.getAttribute('data-catatan') || '[]');

@@ -342,14 +342,100 @@ class GuruDashboardController extends Controller
             }
         }
 
-        $totalKelas = DB::table('jadwals')->where('guru_id', $guruId)->distinct('kelas_id')->count('kelas_id');
-        $totalMapel = DB::table('jadwals')->where('guru_id', $guruId)->distinct('mapel_id')->count('mapel_id');
-        $jurnalHariIni = DB::table('jurnals')->where('guru_id', $guruId)->whereDate('tanggal', Carbon::now('Asia/Jakarta')->toDateString())->count();
+        Carbon::setLocale('id');
+        $nowWib = Carbon::now('Asia/Jakarta');
+        $todayStr = $nowWib->toDateString();
+        $hariIniIndo = $nowWib->translatedFormat('l');
+
+        $guruRecord = DB::table('guru')->where('id', $guruId)->first();
+        $guruIds = array_values(array_unique(array_filter([
+            $guruId,
+            $guruRecord->id ?? null,
+            $guruRecord->user_id ?? null,
+        ])));
+
+        // Daftar Kelas unik milik guru untuk pop-up
+        $daftarKelasStat = DB::table('jadwals')
+            ->join('kelas_master', 'jadwals.kelas_id', '=', 'kelas_master.id')
+            ->whereIn('jadwals.guru_id', $guruIds)
+            ->select('kelas_master.id', 'kelas_master.nama_kelas')
+            ->distinct()
+            ->orderBy('kelas_master.nama_kelas')
+            ->get();
+
+        // Daftar Mapel unik milik guru untuk pop-up
+        $daftarMapelStat = DB::table('jadwals')
+            ->join('mapel_master', 'jadwals.mapel_id', '=', 'mapel_master.id')
+            ->whereIn('jadwals.guru_id', $guruIds)
+            ->select('mapel_master.id', 'mapel_master.nama_mapel')
+            ->distinct()
+            ->orderBy('mapel_master.nama_mapel')
+            ->get();
+
+        // Ambil jadwal hari ini & kelompokkan per (kelas_id + mapel_id) agar 2 jam = 1 pertemuan
+        $rawJadwalHariIni = DB::table('jadwals')
+            ->join('kelas_master', 'jadwals.kelas_id', '=', 'kelas_master.id')
+            ->join('mapel_master', 'jadwals.mapel_id', '=', 'mapel_master.id')
+            ->whereIn('jadwals.guru_id', $guruIds)
+            ->where('jadwals.hari', $hariIniIndo)
+            ->select(
+                'jadwals.kelas_id',
+                'jadwals.mapel_id',
+                'jadwals.jam_ke',
+                'jadwals.jam_mulai',
+                'jadwals.jam_selesai',
+                'kelas_master.nama_kelas',
+                'mapel_master.nama_mapel'
+            )
+            ->orderBy('jadwals.jam_ke', 'asc')
+            ->get();
+
+        $groupedJadwalHariIni = $rawJadwalHariIni->groupBy(function ($item) {
+            return $item->kelas_id . '_' . $item->mapel_id;
+        });
+
+        $listJurnalHariIni = [];
+        foreach ($groupedJadwalHariIni as $items) {
+            $first = $items->first();
+            $jamList = $items->pluck('jam_ke')
+                ->filter(fn ($v) => $v !== null && $v !== '')
+                ->unique()
+                ->values()
+                ->all();
+
+            if (count($jamList) > 1) {
+                $jamLabel = 'Jam ke ' . implode(', ', $jamList);
+            } elseif (count($jamList) === 1) {
+                $jamLabel = 'Jam ke-' . $jamList[0];
+            } else {
+                $jamLabel = 'Jam ke-1';
+            }
+
+            $waktuList = [];
+            foreach ($items as $row) {
+                if (!empty($row->jam_mulai) && !empty($row->jam_selesai)) {
+                    $m = Carbon::parse($row->jam_mulai)->format('H:i');
+                    $s = Carbon::parse($row->jam_selesai)->format('H:i');
+                    $waktuList[] = "{$m} - {$s}";
+                }
+            }
+
+            $listJurnalHariIni[] = [
+                'kelas'  => $first->nama_kelas,
+                'mapel'  => $first->nama_mapel,
+                'jam_ke' => $jamLabel,
+                'waktu'  => implode(' | ', array_unique($waktuList)),
+            ];
+        }
+
+        $totalKelas = $daftarKelasStat->count();
+        $totalMapel = $daftarMapelStat->count();
+        $jurnalHariIni = count($listJurnalHariIni);
 
         $queryJurnal = DB::table('jurnals')
             ->join('kelas_master', 'jurnals.kelas_id', '=', 'kelas_master.id')
             ->join('mapel_master', 'jurnals.mapel_id', '=', 'mapel_master.id')
-            ->where('jurnals.guru_id', $guruId)
+            ->whereIn('jurnals.guru_id', $guruIds)
             ->select('jurnals.*', 'kelas_master.nama_kelas as nama_kelas', 'mapel_master.nama_mapel as nama_mapel');
 
         if ($request->filled('search')) {
@@ -369,16 +455,13 @@ class GuruDashboardController extends Controller
             $queryJurnal->whereDate('jurnals.tanggal', $request->tanggal);
             $currentFilter = 'custom';
         } elseif ($currentFilter) {
-            $now = Carbon::now('Asia/Jakarta');
             if ($currentFilter === 'hari_ini') {
-                $startDate = $now->toDateString();
+                $queryJurnal->whereDate('jurnals.tanggal', '=', $todayStr);
             } elseif ($currentFilter === '1_minggu') {
-                $startDate = $now->copy()->subWeek()->toDateString();
+                $startDate = $nowWib->copy()->subWeek()->toDateString();
+                $queryJurnal->whereDate('jurnals.tanggal', '>=', $startDate);
             } elseif ($currentFilter === '1_bulan') {
-                $startDate = $now->copy()->subMonth()->toDateString();
-            }
-
-            if ($startDate) {
+                $startDate = $nowWib->copy()->subMonth()->toDateString();
                 $queryJurnal->whereDate('jurnals.tanggal', '>=', $startDate);
             }
         }
@@ -394,7 +477,7 @@ class GuruDashboardController extends Controller
             $j->is_telat = $tglInput->greaterThan($tglKbm);
 
             $jadwalMatching = DB::table('jadwals')
-                ->where('guru_id', $guruId)
+                ->whereIn('guru_id', $guruIds)
                 ->where('kelas_id', $j->kelas_id)
                 ->where('mapel_id', $j->mapel_id)
                 ->where('hari', $hariJurnal)
@@ -427,7 +510,17 @@ class GuruDashboardController extends Controller
             }
         }
 
-        return view('guru.dashboard-ringkasan', compact('totalKelas', 'totalMapel', 'jurnalHariIni', 'jurnalTerbaru', 'notifications', 'currentFilter'));
+        return view('guru.dashboard-ringkasan', compact(
+            'totalKelas',
+            'totalMapel',
+            'jurnalHariIni',
+            'daftarKelasStat',
+            'daftarMapelStat',
+            'listJurnalHariIni',
+            'jurnalTerbaru',
+            'notifications',
+            'currentFilter'
+        ));
     }
 
     public function previewPdf(Request $request)
