@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminLog; 
 use App\Traits\LogsAdminActivity;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -142,7 +143,7 @@ class GuruController extends Controller
         }
 
         // Jangan biarkan admin menonaktifkan dirinya sendiri
-        if (auth()->id() == $guru->id) {
+        if (Auth::user()?->getAuthIdentifier() == $guru->id) {
             return back()->with('error', 'Anda tidak bisa menonaktifkan akun Anda sendiri!');
         }
 
