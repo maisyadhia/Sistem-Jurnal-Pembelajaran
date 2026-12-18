@@ -24,10 +24,25 @@
                 $unreadNotifications = collect();
 
                 if (session('user_role') === 'guru') {
-                    $unreadNotifications = DB::table('notifications')
+                    $hariLiburDates = DB::table('hari_libur')
+                        ->pluck('tanggal')
+                        ->map(fn ($tgl) => \Carbon\Carbon::parse($tgl)->toDateString())
+                        ->filter()
+                        ->unique()
+                        ->values()
+                        ->all();
+
+                    $queryNotif = DB::table('notifications')
                         ->where('user_id', $userId)
                         ->where('is_read', 0)
                         ->whereDate('created_at', '>=', '2026-09-01')
+                        ->whereNotIn(DB::raw('DAYOFWEEK(created_at)'), [1, 7]);
+
+                    if (!empty($hariLiburDates)) {
+                        $queryNotif->whereNotIn(DB::raw('DATE(created_at)'), $hariLiburDates);
+                    }
+
+                    $unreadNotifications = $queryNotif
                         ->orderBy('created_at', 'desc')
                         ->get();
                 }
