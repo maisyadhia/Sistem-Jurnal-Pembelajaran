@@ -245,14 +245,14 @@
                                             </div>
                                         </div>
 
-                                        @if(!empty($activity->target_next))
+                                        @if(!empty($activity->target))
                                             <div class="flex gap-2.5 items-start">
                                                 <span class="relative z-10 w-[18px] h-[18px] rounded-full bg-white border-2 border-slate-300 flex items-center justify-center shrink-0 mt-0.5">
                                                     <span class="material-symbols-outlined text-slate-400 text-[12px]">arrow_forward</span>
                                                 </span>
                                                 <div class="min-w-0">
                                                     <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Target Materi Hari Ini</span>
-                                                    <p class="text-xs md:text-sm text-slate-600 leading-relaxed">{{ $activity->target_next }}</p>
+                                                    <p class="text-xs md:text-sm text-slate-600 leading-relaxed">{{ $activity->target }}</p>
                                                 </div>
                                             </div>
                                         @endif

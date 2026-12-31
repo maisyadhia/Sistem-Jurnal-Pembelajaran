@@ -47,7 +47,7 @@ class DashboardController extends Controller
                 'jurnals.tanggal',
                 'jurnals.jam_ke',
                 'jurnals.materi',
-                'jurnals.target_next',
+                'jurnals.target',
                 'jurnals.student_ids',
                 'jurnals.guru_id',
                 'jurnals.kelas_id',
@@ -105,7 +105,7 @@ class DashboardController extends Controller
                         'jam_ke'       => $jurnal->jam_ke,
                         'jam_ke_label' => $jamKeLabel,
                         'materi'       => $jurnal->materi,
-                        'target_next'  => $jurnal->target_next ?? null,
+                        'target'       => $jurnal->target ?? null,
                         'status'       => $rawStatus,
                         'catatan'      => $data['catatan'] ?? null,
                     ];

@@ -4,6 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'E-Jurnal')</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/logoJurnal.png') }}?v=2">
+    <link rel="shortcut icon" href="{{ asset('images/logoJurnal.png') }}?v=2">
+    <link rel="apple-touch-icon" href="{{ asset('images/logoJurnal.png') }}?v=2">
     
     <!-- CSS & Fonts -->
     <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
